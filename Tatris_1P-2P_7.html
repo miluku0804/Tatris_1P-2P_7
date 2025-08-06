@@ -1,0 +1,797 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>俄羅斯方塊 Tetris</title>
+    <style>
+        body {
+            margin: 0;
+            padding: 5px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            font-family: 'Arial', sans-serif;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+        }
+
+        .main-game-wrapper {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            border-radius: 20px;
+            padding: 20px;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+            align-items: center;
+        }
+
+        .game-area-container {
+            display: none;
+            flex-direction: row;
+            gap: 30px;
+            justify-content: center;
+            align-items: flex-start;
+        }
+
+        .player-section {
+            display: flex;
+            gap: 20px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 20px;
+            padding: 20px;
+            box-shadow: 0 4px 16px rgba(0, 0, 0, 0.2);
+            align-items: flex-start;
+        }
+
+        .game-area {
+            position: relative;
+        }
+
+        .game-canvas {
+            border: 3px solid #fff;
+            border-radius: 10px;
+            background: #000;
+            box-shadow: 0 0 20px rgba(0, 0, 0, 0.5);
+        }
+
+        .side-panel {
+            width: 200px;
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+
+        .score-area {
+            background: rgba(255, 255, 255, 0.2);
+            border-radius: 10px;
+            padding: 15px;
+            text-align: center;
+            color: white;
+        }
+
+        .score-area h3 {
+            margin: 0 0 10px 0;
+            font-size: 18px;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.5);
+        }
+
+        .score-value {
+            font-size: 24px;
+            font-weight: bold;
+            color: #ffeb3b;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.7);
+        }
+
+        .message-area {
+            background: rgba(255, 255, 255, 0.2);
+            border-radius: 10px;
+            padding: 15px;
+            color: white;
+            flex-grow: 1;
+        }
+
+        .message-area h3 {
+            margin: 0 0 10px 0;
+            font-size: 16px;
+            border-bottom: 2px solid rgba(255, 255, 255, 0.3);
+            padding-bottom: 5px;
+        }
+
+        .controls {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .speed-controls {
+            display: flex;
+            gap: 10px;
+        }
+        
+        /* 新增的音效控制樣式 */
+        .sound-controls {
+            display: flex;
+            gap: 10px;
+            margin-top: 10px;
+        }
+
+
+        button {
+            padding: 10px 15px;
+            border: none;
+            border-radius: 8px;
+            background: linear-gradient(45deg, #ff6b6b, #ee5a24);
+            color: white;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s;
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2);
+            width: 100%;
+            box-sizing: border-box;
+        }
+
+        .speed-controls button, .sound-controls button {
+            width: 50%;
+        }
+
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 12px rgba(0, 0, 0, 0.3);
+        }
+
+        button:active {
+            transform: translateY(0);
+        }
+
+        .pause-btn {
+            background: linear-gradient(45deg, #feca57, #ff9ff3);
+        }
+        
+        /* 音效按鈕顏色 */
+        .music-btn {
+            background: linear-gradient(45deg, #2ecc71, #27ae60); /* 綠色系 */
+        }
+
+        .sound-effects-btn {
+            background: linear-gradient(45deg, #3498db, #2980b9); /* 藍色系 */
+        }
+
+        .game-info {
+            font-size: 14px;
+            line-height: 1.6;
+        }
+
+        .level-info {
+            margin-top: 10px;
+            padding: 10px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 5px;
+        }
+        
+        .mode-selection, .game-over {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: rgba(0, 0, 0, 0.9);
+            color: white;
+            padding: 30px;
+            border-radius: 15px;
+            text-align: center;
+            display: none;
+            flex-direction: column;
+            gap: 20px;
+            z-index: 1000;
+        }
+
+        .mode-selection h2, .game-over h2 {
+            margin: 0 0 15px 0;
+            color: #ff6b6b;
+        }
+        
+        .mode-selection button {
+            width: 200px;
+            font-size: 1.2em;
+        }
+
+        .restart-btn {
+            background: linear-gradient(45deg, #00d2d3, #54a0ff);
+            margin-top: 15px;
+        }
+    </style>
+</head>
+<body>
+    <div class="main-game-wrapper">
+        <audio id="bgMusic" src="背景音樂.mp3" loop preload="auto" volume="0.2"></audio>
+        <audio id="clearLineSound" src="特效-1.mp3" preload="auto" volume="0.8"></audio>
+        <audio id="levelUpSound" src="特效-2.mp3" preload="auto" volume="0.8"></audio>
+
+        <div class="mode-selection" id="modeSelection">
+            <h2>選擇遊戲模式</h2>
+            <button onclick="startGame(1)">單人模式</button>
+            <button onclick="startGame(2)">雙人模式</button>
+        </div>
+
+        <div class="game-area-container" id="gameAreaContainer">
+            <div class="player-section" id="player2Section" style="display:none;">
+                <div class="side-panel">
+                    <div class="score-area">
+                        <h3>得分 (P2)</h3>
+                        <div class="score-value" id="score2">0</div>
+                        <div class="level-info">
+                            <div>等級: <span id="level2">1</span></div>
+                            <div>速度: <span id="speed2">1</span></div>
+                        </div>
+                    </div>
+
+                    <div class="message-area">
+                        <h3>操作說明 (P2)</h3>
+                        <div class="game-info">
+                            <div>W: 旋轉</div>
+                            <div>A←→D: 左右移動</div>
+                            <div>S: 加速下落</div>
+							<div>空白鍵: 暫停/繼續</div>
+                        </div>
+                    </div>
+                    <div class="controls">
+                        <div class="speed-controls">
+                            <button onclick="decreaseSpeed(0)">減速</button>
+                            <button onclick="increaseSpeed(0)">加速</button>
+                        </div>
+                        <div class="sound-controls">
+                            <button class="music-btn" id="musicToggleBtnP2" onclick="toggleMusic()">音樂: 開</button>
+                            <button class="sound-effects-btn" id="sfxToggleBtnP2" onclick="toggleSoundEffects()">音效: 開</button>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="game-area">
+                    <canvas id="gameCanvas2" class="game-canvas" width="450" height="840"></canvas>
+                </div>
+            </div>
+
+            <div class="player-section" id="player1Section">
+                <div class="game-area">
+                    <canvas id="gameCanvas1" class="game-canvas" width="450" height="840"></canvas>
+                    <div class="game-over" id="gameOver">
+                        <h2>遊戲結束</h2>
+                        <p>最終得分: <span id="finalScore">0</span></p>
+                        <button class="restart-btn" onclick="showModeSelection()">重新開始</button>
+                    </div>
+                </div>
+                
+                <div class="side-panel">
+                    <div class="score-area">
+                        <h3>得分 (P1)</h3>
+                        <div class="score-value" id="score1">0</div>
+                        <div class="level-info">
+                            <div>等級: <span id="level1">1</span></div>
+                            <div>速度: <span id="speed1">1</span></div>
+                        </div>
+                    </div>
+                    
+                    <div class="message-area">
+                        <h3>操作說明 (P1)</h3>
+                        <div class="game-info">
+                            <div>↑: 旋轉</div>
+                            <div>←→: 左右移動</div>
+                            <div>↓: 加速下落</div>
+							<div>空白鍵: 暫停/繼續</div>
+                        </div>
+                    </div>
+                    <div class="controls">
+                        <button class="pause-btn" onclick="togglePause()">暫停/繼續</button>
+                        <div class="speed-controls">
+                            <button onclick="decreaseSpeed(1)">減速</button>
+                            <button onclick="increaseSpeed(1)">加速</button>
+                        </div>
+                        <div class="sound-controls">
+                            <button class="music-btn" id="musicToggleBtnP1" onclick="toggleMusic()">音樂: 開</button>
+                            <button class="sound-effects-btn" id="sfxToggleBtnP1" onclick="toggleSoundEffects()">音效: 開</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const BLOCK_SIZE = 30;
+        const BOARD_WIDTH = 15;
+        const BOARD_HEIGHT = 28;
+
+        let gameMode = 1;
+        let gameStates = [];
+        let isPaused = false;
+        let animationFrameId;
+
+        // 音效元素
+        const bgMusic = document.getElementById('bgMusic');
+        const clearLineSound = document.getElementById('clearLineSound');
+        const levelUpSound = document.getElementById('levelUpSound');
+        let isMusicOn = true;
+        let isSoundEffectsOn = true;
+
+        // 10種磚塊形狀
+        const PIECES = [
+            // 1. 一字形 (6塊)
+            { shape: [[1, 1, 1 ,1 ,1]], color: '#ff6b6b' },
+            // 2. 方形 (4塊)
+            { shape: [[1, 1], [1, 1]], color: '#4ecdc4' },
+            // 3. T形 (4塊)
+            { shape: [[1, 1, 1], [0, 1, 0]], color: '#45b7d1' },
+            // 4. L字形 (4塊)
+            { shape: [[1, 0, 0], [1, 1, 1]], color: '#f9ca24' },
+            // 5. 凸形 (5塊)
+            { shape: [[1, 1, 0], [1, 1, 1]], color: '#6c5ce7' },
+            // 6. N形 (5塊)
+            { shape: [[1, 0, 0], [1, 1, 1], [0, 0, 1]], color: '#fd79a8' },
+            // 7. 階梯形 (6塊)
+            { shape: [[1, 0, 0], [1, 1, 0], [0, 1, 1]], color: '#00b894' },
+            // 8. 十字形 (6塊)
+            { shape: [[0, 1, 0], [1, 1, 1], [0, 1, 0]], color: '#e17055' },
+            // 9. U形 (6塊)
+            { shape: [[1, 0, 1], [1, 1, 1]], color: '#a29bfe' },
+            // 10. 大T形 (6塊)
+            { shape: [[1, 1, 1], [0, 1, 0], [0, 1, 0]], color: '#55a3ff' }
+        ];
+
+        // 隨機打亂陣列（用於袋子系統）
+        function shuffle(array) {
+            for (let i = array.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [array[i], array[j]] = [array[j], array[i]];
+            }
+            return array;
+        }
+
+        // 建立每個玩家的初始遊戲狀態
+        function getInitialState(playerIndex) {
+            const canvasId = (playerIndex === 0) ? 'gameCanvas2' : 'gameCanvas1';
+            const canvas = document.getElementById(canvasId);
+            return {
+                board: Array(BOARD_HEIGHT).fill().map(() => Array(BOARD_WIDTH).fill(0)),
+                currentPiece: null,
+                score: 0,
+                level: 1,
+                speed: 3, // 初始速度設定為 1
+                isGameOver: false,
+                dropTime: 0,
+                dropInterval: 1000,
+                canvas: canvas,
+                ctx: canvas.getContext('2d'),
+                bag: [] // 新增 bag 屬性，用於儲存袋子系統的磚塊
+            };
+        }
+
+        // 顯示模式選擇畫面
+        function showModeSelection() {
+            document.getElementById('modeSelection').style.display = 'flex';
+            document.getElementById('gameAreaContainer').style.display = 'none';
+            document.getElementById('gameOver').style.display = 'none';
+            if (animationFrameId) cancelAnimationFrame(animationFrameId);
+            bgMusic.pause(); // 停止背景音樂
+        }
+
+        // 根據選擇的模式開始遊戲
+        function startGame(mode) {
+            gameMode = mode;
+            gameStates = [];
+            
+            if (mode === 1) {
+                gameStates.push(getInitialState(1)); // 單人模式下，P1 位於右側，但在 gameStates 陣列中索引為 0
+                document.getElementById('player1Section').style.display = 'flex';
+                document.getElementById('player2Section').style.display = 'none';
+            } else {
+                // 雙人模式下: gameStates[0] 對應 P2 (左側), gameStates[1] 對應 P1 (右側)
+                gameStates.push(getInitialState(0));
+                gameStates.push(getInitialState(1));
+                document.getElementById('player1Section').style.display = 'flex';
+                document.getElementById('player2Section').style.display = 'flex';
+            }
+            
+            document.getElementById('modeSelection').style.display = 'none';
+            document.getElementById('gameAreaContainer').style.display = 'flex';
+            document.getElementById('gameOver').style.display = 'none';
+
+            isPaused = false;
+            
+            gameStates.forEach(state => spawnNewPiece(state));
+            updateDisplay();
+            if (animationFrameId) cancelAnimationFrame(animationFrameId);
+            gameLoop();
+            if (isMusicOn) { // 遊戲開始時播放背景音樂
+                bgMusic.play().catch(e => console.error("背景音樂播放失敗:", e));
+            }
+        }
+        
+        // 根據分數決定可用磚塊數量 (動態增加磚塊種類)
+        function getAvailablePieces(state) {
+            const pieceCount = Math.min(10, Math.floor(state.score / 10) + 4);
+            return PIECES.slice(0, pieceCount);
+        }
+
+        // 生成新磚塊 (改為使用袋子系統)
+        function spawnNewPiece(state) {
+            // 如果袋子是空的，則重新裝滿並打亂
+            if (state.bag.length === 0) {
+                const availablePieces = getAvailablePieces(state);
+                state.bag = shuffle([...availablePieces]); // 複製並打亂
+            }
+            
+            // 從袋子中取出最後一個磚塊
+            const pieceType = state.bag.pop();
+
+            state.currentPiece = {
+                shape: pieceType.shape,
+                color: pieceType.color,
+                x: Math.floor(BOARD_WIDTH / 2) - Math.floor(pieceType.shape[0].length / 2),
+                y: 0
+            };
+
+            // 檢查遊戲是否結束
+            if (isCollision(state.currentPiece, state)) {
+                state.isGameOver = true;
+                if (gameMode === 1) {
+                    showGameOver(state.score);
+                } else if (gameStates.every(s => s.isGameOver)) {
+                    showGameOver();
+                }
+            }
+        }
+
+        // 碰撞檢測
+        function isCollision(piece, state, offsetX = 0, offsetY = 0) {
+            for (let y = 0; y < piece.shape.length; y++) {
+                for (let x = 0; x < piece.shape[y].length; x++) {
+                    if (piece.shape[y][x]) {
+                        const newX = piece.x + x + offsetX;
+                        const newY = piece.y + y + offsetY;
+                        
+                        if (newX < 0 || newX >= BOARD_WIDTH || 
+                            newY >= BOARD_HEIGHT || 
+                            (newY >= 0 && state.board[newY][newX])) {
+                            return true;
+                        }
+                    }
+                }
+            }
+            return false;
+        }
+
+        // 旋轉矩陣
+        function rotatePiece(piece) {
+            const rotated = [];
+            const shape = piece.shape;
+            const rows = shape.length;
+            const cols = shape[0].length;
+
+            for (let i = 0; i < cols; i++) {
+                rotated[i] = [];
+                for (let j = 0; j < rows; j++) {
+                    rotated[i][j] = shape[rows - 1 - j][i];
+                }
+            }
+            return { ...piece, shape: rotated };
+        }
+
+        // 固定磚塊到遊戲板
+        function lockPiece(state) {
+            const piece = state.currentPiece;
+            for (let y = 0; y < piece.shape.length; y++) {
+                for (let x = 0; x < piece.shape[y].length; x++) {
+                    if (piece.shape[y][x]) {
+                        const boardY = piece.y + y;
+                        const boardX = piece.x + x;
+                        if (boardY >= 0) {
+                            state.board[boardY][boardX] = piece.color;
+                        }
+                    }
+                }
+            }
+            
+            clearLines(state);
+            spawnNewPiece(state);
+        }
+
+        // 清除完整行
+        function clearLines(state) {
+            let linesCleared = 0;
+            
+            for (let y = BOARD_HEIGHT - 1; y >= 0; y--) {
+                if (state.board[y].every(cell => cell !== 0)) {
+                    state.board.splice(y, 1);
+                    state.board.unshift(Array(BOARD_WIDTH).fill(0));
+                    linesCleared++;
+                    y++;
+                }
+            }
+            
+            if (linesCleared > 0) {
+                state.score += linesCleared;
+                if (isSoundEffectsOn) clearLineSound.play().catch(e => console.error("消除音效播放失敗:", e)); // 播放消除音效
+                
+                const newLevel = Math.floor(state.score / 10) + 1;
+                if (newLevel > state.level) {
+                    state.level = newLevel;
+                    // 在等級提升時，根據當前速度增加 0.5，而非直接設定為 level
+                    state.speed = Math.min(10, state.speed + 0.5);
+                    state.dropInterval = Math.max(100, 1000 - (state.level - 1) * 100);
+                    if (isSoundEffectsOn) levelUpSound.play().catch(e => console.error("升級音效播放失敗:", e)); // 播放升級音效
+                }
+                
+                updateDisplay();
+            }
+        }
+
+        // 移動磚塊
+        function movePiece(state, dx, dy) {
+            if (!isCollision(state.currentPiece, state, dx, dy)) {
+                state.currentPiece.x += dx;
+                state.currentPiece.y += dy;
+                return true;
+            }
+            return false;
+        }
+
+        // 旋轉磚塊
+        function rotatePieceIfPossible(state) {
+            const rotated = rotatePiece(state.currentPiece);
+            if (!isCollision(rotated, state)) {
+                state.currentPiece = rotated;
+            }
+        }
+
+        // 繪製單個遊戲板
+        function drawBoard(state) {
+            const ctx = state.ctx;
+            const canvas = state.canvas;
+
+            ctx.fillStyle = '#000';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            // 繪製遊戲板
+            for (let y = 0; y < BOARD_HEIGHT; y++) {
+                for (let x = 0; x < BOARD_WIDTH; x++) {
+                    if (state.board[y][x]) {
+                        ctx.fillStyle = state.board[y][x];
+                        ctx.fillRect(x * BLOCK_SIZE, y * BLOCK_SIZE, BLOCK_SIZE - 1, BLOCK_SIZE - 1);
+                    }
+                }
+            }
+
+            // 繪製當前磚塊
+            if (state.currentPiece) {
+                ctx.fillStyle = state.currentPiece.color;
+                for (let y = 0; y < state.currentPiece.shape.length; y++) {
+                    for (let x = 0; x < state.currentPiece.shape[y].length; x++) {
+                        if (state.currentPiece.shape[y][x]) {
+                            const drawX = (state.currentPiece.x + x) * BLOCK_SIZE;
+                            const drawY = (state.currentPiece.y + y) * BLOCK_SIZE;
+                            ctx.fillRect(drawX, drawY, BLOCK_SIZE - 1, BLOCK_SIZE - 1);
+                        }
+                    }
+                }
+            }
+
+            // 繪製網格線
+            ctx.strokeStyle = '#333';
+            ctx.lineWidth = 1.5;
+            for (let x = 0; x <= BOARD_WIDTH; x++) {
+                ctx.beginPath();
+                ctx.moveTo(x * BLOCK_SIZE, 0);
+                ctx.lineTo(x * BLOCK_SIZE, canvas.height);
+                ctx.stroke();
+            }
+            for (let y = 0; y <= BOARD_HEIGHT; y++) {
+                ctx.beginPath();
+                ctx.moveTo(0, y * BLOCK_SIZE);
+                ctx.lineTo(canvas.width, y * BLOCK_SIZE);
+                ctx.stroke();
+            }
+        }
+
+        // 繪製所有遊戲板
+        function draw() {
+            gameStates.forEach(state => drawBoard(state));
+        }
+
+        // 更新所有玩家的顯示
+        function updateDisplay() {
+            if (gameMode === 1) {
+                document.getElementById('score1').textContent = gameStates[0].score;
+                document.getElementById('level1').textContent = gameStates[0].level;
+                document.getElementById('speed1').textContent = gameStates[0].speed.toFixed(1);
+            } else { // 2P mode
+                document.getElementById('score1').textContent = gameStates[1].score;
+                document.getElementById('level1').textContent = gameStates[1].level;
+                document.getElementById('speed1').textContent = gameStates[1].speed.toFixed(1);
+                
+                document.getElementById('score2').textContent = gameStates[0].score;
+                document.getElementById('level2').textContent = gameStates[0].level;
+                document.getElementById('speed2').textContent = gameStates[0].speed.toFixed(1);
+            }
+        }
+
+        // 遊戲主循環
+        function gameLoop(currentTime = 0) {
+            const isAnyGameOver = gameStates.some(state => state.isGameOver);
+            if (isAnyGameOver) {
+                showGameOver();
+                return;
+            }
+
+            if (!isPaused) {
+                gameStates.forEach(state => {
+                    if (state.isGameOver) return;
+                    const deltaTime = currentTime - state.dropTime;
+                    
+                    if (deltaTime > state.dropInterval / state.speed) {
+                        if (!movePiece(state, 0, 1)) {
+                            lockPiece(state);
+                        }
+                        state.dropTime = currentTime;
+                    }
+                });
+            }
+
+            draw();
+            animationFrameId = requestAnimationFrame(gameLoop);
+        }
+
+        // 顯示遊戲結束
+        function showGameOver(score = null) {
+            let finalScoreText = '';
+            if (gameMode === 1 && score !== null) {
+                finalScoreText = score;
+            } else {
+                finalScoreText = `P1: ${gameStates[1].score}, P2: ${gameStates[0].score}`;
+            }
+            document.getElementById('finalScore').textContent = finalScoreText;
+            document.getElementById('gameOver').style.display = 'flex';
+            bgMusic.pause(); // 遊戲結束時停止背景音樂
+        }
+
+        // 暫停/繼續
+        function togglePause() {
+            isPaused = !isPaused;
+            if (isPaused) {
+                bgMusic.pause();
+            } else {
+                if (isMusicOn) {
+                    bgMusic.play().catch(e => console.error("背景音樂播放失敗:", e));
+                }
+            }
+        }
+
+        // 速度控制
+        function increaseSpeed(playerBtnId) { // playerBtnId: 0 代表 P2 按鈕, 1 代表 P1 按鈕
+            let state;
+            if (gameMode === 1) {
+                // 在單人模式下, P1 是唯一玩家，其狀態儲存在 gameStates[0]
+                state = gameStates[0];
+            } else { // 雙人模式
+                // 在雙人模式下: P2 (按鈕傳入 0) -> gameStates[0]
+                //             P1 (按鈕傳入 1) -> gameStates[1]
+                state = gameStates[playerBtnId];
+            }
+            if (state) {
+                state.speed = Math.min(10, state.speed + 0.5);
+                updateDisplay();
+            }
+        }
+
+        function decreaseSpeed(playerBtnId) { // playerBtnId: 0 代表 P2 按鈕, 1 代表 P1 按鈕
+            let state;
+            if (gameMode === 1) {
+                // 在單人模式下, P1 是唯一玩家，其狀態儲存在 gameStates[0]
+                state = gameStates[0];
+            } else { // 雙人模式
+                // 在雙人模式下: P2 (按鈕傳入 0) -> gameStates[0]
+                //             P1 (按鈕傳入 1) -> gameStates[1]
+                state = gameStates[playerBtnId];
+            }
+            if (state) {
+                state.speed = Math.max(0.5, state.speed - 0.5);
+                updateDisplay();
+            }
+        }
+        
+        // 切換背景音樂
+        function toggleMusic() {
+            isMusicOn = !isMusicOn;
+            if (isMusicOn) {
+                bgMusic.play().catch(e => console.error("背景音樂播放失敗:", e));
+                document.getElementById('musicToggleBtnP1').textContent = '音樂: 開';
+                document.getElementById('musicToggleBtnP2').textContent = '音樂: 開';
+            } else {
+                bgMusic.pause();
+                document.getElementById('musicToggleBtnP1').textContent = '音樂: 關';
+                document.getElementById('musicToggleBtnP2').textContent = '音樂: 關';
+            }
+        }
+
+        // 切換音效開關
+        function toggleSoundEffects() {
+            isSoundEffectsOn = !isSoundEffectsOn;
+            if (isSoundEffectsOn) {
+                document.getElementById('sfxToggleBtnP1').textContent = '音效: 開';
+                document.getElementById('sfxToggleBtnP2').textContent = '音效: 開';
+            } else {
+                document.getElementById('sfxToggleBtnP1').textContent = '音效: 關';
+                document.getElementById('sfxToggleBtnP2').textContent = '音效: 關';
+            }
+        }
+
+        // 鍵盤控制
+        document.addEventListener('keydown', (e) => {
+            if (e.key === ' ') {
+                e.preventDefault();
+                togglePause();
+                return;
+            }
+            
+            if (isPaused) return;
+
+            // Player 2 控制 (WASD)，對應 gameStates[0]
+            if (gameStates[0] && !gameStates[0].isGameOver) {
+                switch(e.key.toLowerCase()) {
+                    case 'a':
+                        e.preventDefault();
+                        movePiece(gameStates[0], -1, 0);
+                        break;
+                    case 'd':
+                        e.preventDefault();
+                        movePiece(gameStates[0], 1, 0);
+                        break;
+                    case 's':
+                        e.preventDefault();
+                        movePiece(gameStates[0], 0, 1);
+                        break;
+                    case 'w':
+                        e.preventDefault();
+                        rotatePieceIfPossible(gameStates[0]);
+                        break;
+                }
+            }
+            
+            // Player 1 控制 (方向鍵)，對應 gameStates[1] (雙人模式) 或 gameStates[0] (單人模式)
+            const p1State = (gameMode === 1) ? gameStates[0] : gameStates[1];
+            if (p1State && !p1State.isGameOver) {
+                switch(e.key) {
+                    case 'ArrowLeft':
+                        e.preventDefault();
+                        movePiece(p1State, -1, 0);
+                        break;
+                    case 'ArrowRight':
+                        e.preventDefault();
+                        movePiece(p1State, 1, 0);
+                        break;
+                    case 'ArrowDown':
+                        e.preventDefault();
+                        movePiece(p1State, 0, 1);
+                        break;
+                    case 'ArrowUp':
+                        e.preventDefault();
+                        rotatePieceIfPossible(p1State);
+                        break;
+                }
+            }
+        });
+
+        // 防止方向鍵與空白鍵滾動頁面
+        document.addEventListener('keydown', (e) => {
+            const controlKeys = ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', ' ', 'w', 'a', 's', 'd'];
+            if(controlKeys.includes(e.key.toLowerCase())) {
+                e.preventDefault();
+            }
+        });
+
+        // 頁面載入時顯示模式選擇
+        showModeSelection();
+    </script>
+</body>
+</html>
