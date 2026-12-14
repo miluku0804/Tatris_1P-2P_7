@@ -29,7 +29,7 @@
     margin: 0 auto;
     touch-action: none;
   }
-  .main { flex: 1; min-height: 0; width: 100%; min-width: 0; display: flex; gap: 10px; justify-content: center; }
+  .main { flex: 1; min-height: 0; width: 100%; min-width: 0; display: flex; justify-content: center; align-items: center; }
   .board-wrap {
     position: relative;
     background: linear-gradient(180deg, #191933, #101024);
@@ -42,25 +42,15 @@
     align-self: center;
   }
   canvas#board { display: block; max-width: 100%; }
-  .side { flex: 0 1 118px; min-width: 92px; display: flex; flex-direction: column; gap: 8px; min-height: 0; }
-  .card {
-    background: #fff; border-radius: 12px; padding: 9px 6px; text-align: center;
-    box-shadow: 0 2px 6px rgba(60,60,120,0.10);
+  .topbar { display: flex; gap: 6px; margin-bottom: 10px; }
+  .pill-info {
+    flex: 1; background: #fff; border: none; border-radius: 999px;
+    padding: 7px 2px; text-align: center; font-family: inherit;
+    box-shadow: 0 2px 6px rgba(60,60,120,0.12); white-space: nowrap;
   }
-  .card .label { font-size: clamp(11px, 3.4vw, 13px); font-weight: 700; color: #55556e; }
-  .card .big { font-size: clamp(18px, 5.5vw, 22px); font-weight: 900; line-height: 1.15; }
-  .card .sub { font-size: clamp(10px, 3vw, 12px); color: #8a8aa3; line-height: 1.35; }
-  .previews { display: flex; justify-content: space-around; margin-top: 2px; }
-  .preview-box { text-align: center; }
-  .preview-box .plabel { font-size: 11px; font-weight: 700; color: #8a8aa3; margin-bottom: 4px; }
-  .preview-box canvas { display: block; margin: 0 auto; }
-  #soundBtn {
-    margin-top: auto; border: none; cursor: pointer;
-    background: #fff; border-radius: 999px; padding: 9px 4px;
-    font-size: 12px; font-weight: 700; color: #55556e;
-    box-shadow: 0 2px 6px rgba(60,60,120,0.10);
-    font-family: inherit;
-  }
+  .pill-info .label { font-size: 11px; font-weight: 700; color: #8a8aa3; }
+  .pill-info .val { font-size: 15px; font-weight: 900; color: #23233a; }
+  #soundBtn { flex: 1.35; cursor: pointer; font-size: 12px; font-weight: 900; color: #55556e; }
   #soundBtn:active { transform: scale(0.96); }
 
   /* ===== FC 搖桿 ===== */
@@ -158,15 +148,20 @@
 </head>
 <body>
 <div class="app">
+  <div class="topbar">
+    <div class="pill-info"><span class="label">分數 </span><span class="val" id="scoreVal">0</span></div>
+    <div class="pill-info"><span class="label">等級 </span><span class="val" id="levelVal">1</span></div>
+    <div class="pill-info"><span class="label">磚塊 </span><span class="val" id="pieceVal">4/10</span></div>
+    <button class="pill-info" id="soundBtn">♪ 音樂+音效</button>
+  </div>
   <div class="main" id="mainArea">
     <div class="board-wrap" id="boardWrap">
       <canvas id="board"></canvas>
       <div id="toast"></div>
       <div class="overlay" id="startOverlay">
         <h1>俄羅斯方塊</h1>
-        <div class="score-line" id="startHigh"></div>
         <div class="sub">
-          十字鍵移動　▼ 加速下落　▲ 保留<br>
+          十字鍵移動　▼ 加速下落<br>
           A 旋轉　B 反旋轉<br>
           也可以滑動移動、點按旋轉、下滑加速<br>
           分數越高，解鎖越多種磚塊！
@@ -185,43 +180,13 @@
         <button class="big-btn" id="againBtn">再來一局</button>
       </div>
     </div>
-    <div class="side">
-      <div class="card">
-        <div class="previews">
-          <div class="preview-box">
-            <div class="plabel">保留</div>
-            <canvas id="holdCanvas" width="48" height="48"></canvas>
-          </div>
-          <div class="preview-box">
-            <div class="plabel">下一個</div>
-            <canvas id="nextCanvas" width="48" height="48"></canvas>
-          </div>
-        </div>
-      </div>
-      <div class="card">
-        <div class="label">分數</div>
-        <div class="big" id="scoreVal">0</div>
-        <div class="sub">最高 <span id="highVal">0</span></div>
-      </div>
-      <div class="card">
-        <div class="label">等級</div>
-        <div class="big" id="levelVal">1</div>
-        <div class="sub" id="levelSub">再消 10 行升級</div>
-      </div>
-      <div class="card">
-        <div class="label">磚塊種類</div>
-        <div class="big" id="pieceVal">4 / 10</div>
-        <div class="sub">分數越高<br>解鎖越多</div>
-      </div>
-      <button id="soundBtn">音樂音效：開</button>
-    </div>
   </div>
 
   <div class="controller">
     <div class="controller-row">
       <div class="dpad">
         <div></div>
-        <button class="up" id="btnUp" aria-label="保留">▲</button>
+        <button class="up" id="btnUp" aria-label="上">▲</button>
         <div></div>
         <button class="left" id="btnLeft" aria-label="左移">◀</button>
         <div class="center"><i></i></div>
@@ -266,19 +231,17 @@ const PIECES = [
 ];
 
 /* ===== 遊戲狀態 ===== */
-let board, current, bag, holdPiece, canHold;
+let board, current, bag;
 let score, level, linesTotal, unlockedCount;
 let playing = false, paused = false, gameOver = false;
 let dropAcc = 0, lastTime = 0, lockTimer = 0, lockResets = 0;
 let clearingRows = null, clearTimer = 0;
-let highScore = 0;
-try { highScore = parseInt(localStorage.getItem('tatris_high') || '0', 10) || 0; } catch (e) {}
 
 /* ===== 音效與音樂（Web Audio 合成，不需外部檔案） ===== */
 let audioCtx = null, masterGain = null;
 let soundMode = 0; // 0=音樂+音效 1=只有音效 2=靜音
 try { soundMode = parseInt(localStorage.getItem('tatris_sound') || '0', 10) || 0; } catch (e) {}
-const SOUND_LABELS = ['音樂音效：開', '音效：開', '靜音'];
+const SOUND_LABELS = ['♪ 音樂+音效', '♪ 只音效', '靜音'];
 
 function ensureAudio() {
   if (!audioCtx) {
@@ -417,7 +380,6 @@ function spawn(typeIndex) {
 function spawnNext() {
   ensureBag();
   spawn(bag.pop());
-  drawPreviews();
 }
 function rotateShape(shape, dir) { // dir: 1=順時針 -1=逆時針
   const rows = shape.length, cols = shape[0].length;
@@ -468,21 +430,6 @@ function setSoftDrop(on) {
   softDrop = on;
   if (on) dropAcc = Math.max(dropAcc, dropInterval() - 1); // 立刻開始加速
 }
-function holdSwap() {
-  if (!playing || paused || gameOver || clearingRows || !canHold) return;
-  canHold = false;
-  sfx('hold');
-  const cur = current.type;
-  if (holdPiece === null) {
-    holdPiece = cur;
-    spawnNext();
-  } else {
-    const swap = holdPiece;
-    holdPiece = cur;
-    spawn(swap);
-    drawPreviews();
-  }
-}
 function isGrounded() { return collides(current.shape, current.x, current.y + 1); }
 function resetLockIfGrounded() {
   if (isGrounded() && lockResets < 15) { lockTimer = 0; lockResets++; }
@@ -496,7 +443,6 @@ function lockPiece() {
       if (by >= 0) board[by][bx] = p.color;
     }
   sfx('lock');
-  canHold = true;
   const full = [];
   for (let y = 0; y < BOARD_HEIGHT; y++)
     if (board[y].every(c => c !== 0)) full.push(y);
@@ -567,11 +513,8 @@ let cell = 20;
 
 function fitBoard() {
   const main = document.getElementById('mainArea');
-  const side = document.querySelector('.side');
   if (!main.clientWidth || !main.clientHeight) return;
-  const sideW = Math.max(92, Math.min(118, Math.floor(main.clientWidth * 0.31)));
-  if (side) side.style.flex = '0 0 ' + sideW + 'px';
-  const availW = main.clientWidth - sideW - 10 - 6; // 扣掉資訊欄、間距、棋盤邊框
+  const availW = main.clientWidth - 6; // 扣掉棋盤邊框，棋盤置中
   const availH = main.clientHeight - 6;
   cell = Math.max(8, Math.floor(Math.min(availW / BOARD_WIDTH, availH / BOARD_HEIGHT)));
   const w = cell * BOARD_WIDTH, h = cell * BOARD_HEIGHT;
@@ -642,36 +585,10 @@ function draw() {
     }));
   }
 }
-function drawPreview(cv, typeIndex, dim) {
-  const c = cv.getContext('2d');
-  const dpr = window.devicePixelRatio || 1;
-  if (cv.width !== 48 * dpr) { cv.width = 48 * dpr; cv.height = 48 * dpr; }
-  c.setTransform(dpr, 0, 0, dpr, 0, 0);
-  c.clearRect(0, 0, 48, 48);
-  if (typeIndex === null || typeIndex === undefined) return;
-  const p = PIECES[typeIndex];
-  const rows = p.shape.length, cols = p.shape[0].length;
-  const size = Math.min(44 / cols, 44 / rows, 15);
-  const ox = (48 - cols * size) / 2 / size, oy = (48 - rows * size) / 2 / size;
-  c.save();
-  if (dim) c.globalAlpha = 0.35;
-  p.shape.forEach((row, y) => row.forEach((v, x) => {
-    if (v) drawBlock(c, ox + x, oy + y, size, p.color);
-  }));
-  c.restore();
-}
-function drawPreviews() {
-  ensureBag();
-  drawPreview(document.getElementById('nextCanvas'), bag[bag.length - 1], false);
-  drawPreview(document.getElementById('holdCanvas'), holdPiece, !canHold);
-}
 function updateInfo() {
   document.getElementById('scoreVal').textContent = score;
-  document.getElementById('highVal').textContent = Math.max(highScore, score);
   document.getElementById('levelVal').textContent = level;
-  const remain = 10 - (score % 10);
-  document.getElementById('levelSub').textContent = '再消 ' + remain + ' 行升級';
-  document.getElementById('pieceVal').textContent = unlockedCount + ' / 10';
+  document.getElementById('pieceVal').textContent = unlockedCount + '/10';
 }
 let toastTimer = null;
 function showToast(text) {
@@ -685,7 +602,7 @@ function showToast(text) {
 /* ===== 流程 ===== */
 function resetGame() {
   board = Array.from({ length: BOARD_HEIGHT }, () => Array(BOARD_WIDTH).fill(0));
-  bag = []; holdPiece = null; canHold = true;
+  bag = [];
   score = 0; level = 1; linesTotal = 0; unlockedCount = 4;
   clearingRows = null; gameOver = false; paused = false; softDrop = false;
   ensureBag();
@@ -709,15 +626,8 @@ function endGame() {
   softDrop = false;
   stopMusic();
   sfx('gameover');
-  const isRecord = score > highScore;
-  if (isRecord) {
-    highScore = score;
-    try { localStorage.setItem('tatris_high', String(highScore)); } catch (e) {}
-  }
   document.getElementById('finalScore').textContent = '分數 ' + score + '　等級 ' + level;
-  document.getElementById('finalSub').textContent = isRecord
-    ? '新紀錄！太厲害了'
-    : '最高紀錄 ' + highScore + '，再接再厲';
+  document.getElementById('finalSub').textContent = '再接再厲，下一局更好！';
   document.getElementById('overOverlay').classList.remove('hidden');
   updateInfo();
 }
@@ -769,7 +679,7 @@ function bindButton(id, onPress, repeat, onRelease) {
 bindButton('btnLeft', () => tryMove(-1), true);
 bindButton('btnRight', () => tryMove(1), true);
 bindButton('btnDown', () => setSoftDrop(true), false, () => setSoftDrop(false));
-bindButton('btnUp', () => holdSwap(), false);
+bindButton('btnUp', () => {}, false); // ▲ 無功能（保留十字鍵外觀）
 bindButton('btnA', () => tryRotate(1), false);
 bindButton('btnB', () => tryRotate(-1), false);
 bindButton('btnPause', () => togglePause(), false);
@@ -800,9 +710,6 @@ boardWrap.addEventListener('touchmove', e => {
   while (touchStart.movedX - dx >= step) { tryMove(-1); touchStart.movedX -= step; }
   if (dy > 45 && Math.abs(dy) > Math.abs(dx) * 1.2) {
     setSoftDrop(true); // 手指往下滑並按住 = 加速下落，放開恢復
-  } else if (!touchStart.held && dy < -70 && Math.abs(dy) > Math.abs(dx) * 1.4) {
-    touchStart.held = true;
-    holdSwap();
   }
 }, { passive: true });
 boardWrap.addEventListener('touchend', e => {
@@ -825,7 +732,7 @@ document.addEventListener('keydown', e => {
     case 'ArrowLeft': tryMove(-1); e.preventDefault(); break;
     case 'ArrowRight': tryMove(1); e.preventDefault(); break;
     case 'ArrowDown': setSoftDrop(true); e.preventDefault(); break;
-    case 'ArrowUp': holdSwap(); e.preventDefault(); break;
+    case 'ArrowUp': e.preventDefault(); break;
     case 'x': case 'X': tryRotate(1); break;
     case 'z': case 'Z': tryRotate(-1); break;
     case 'p': case 'P': togglePause(); break;
@@ -852,15 +759,12 @@ soundBtn.addEventListener('click', () => {
 /* ===== 初始化 ===== */
 function init() {
   board = Array.from({ length: BOARD_HEIGHT }, () => Array(BOARD_WIDTH).fill(0));
-  bag = []; holdPiece = null; canHold = true;
+  bag = [];
   score = 0; level = 1; linesTotal = 0; unlockedCount = 4;
   ensureBag();
   fitBoard();
-  drawPreviews();
   updateInfo();
   refreshSoundBtn();
-  document.getElementById('startHigh').textContent =
-    highScore > 0 ? '最高紀錄 ' + highScore : '';
   requestAnimationFrame(loop);
 }
 window.addEventListener('resize', fitBoard);
