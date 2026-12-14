@@ -42,7 +42,7 @@
     align-self: center;
   }
   canvas#board { display: block; max-width: 100%; }
-  .topbar { display: flex; gap: 6px; margin-bottom: 6px; }
+  .topbar { display: flex; gap: 6px; margin-bottom: 4px; }
   .pill-info {
     flex: 1; background: #fff; border: none; border-radius: 999px;
     padding: 7px 2px; text-align: center; font-family: inherit;
@@ -57,7 +57,7 @@
   .controller {
     --dpad: clamp(26px, 8.6vw, 38px);
     --ab: clamp(46px, 14.5vw, 64px);
-    margin-top: 8px;
+    margin-top: 4px;
     background: linear-gradient(180deg, #f6b81f, #e79e06);
     border: 6px solid #7a1f2b;
     border-radius: 20px;
@@ -779,6 +779,8 @@ document.addEventListener('visibilitychange', () => {
   if (document.hidden && playing && !paused && !gameOver) togglePause();
 });
 init();
+window.addEventListener('load', () => setTimeout(fitBoard, 50));
+setTimeout(fitBoard, 350);
 </script>
 
 <script>
