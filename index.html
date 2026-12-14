@@ -57,7 +57,7 @@
   .controller {
     --dpad: clamp(26px, 8.6vw, 38px);
     --ab: clamp(46px, 14.5vw, 64px);
-    margin-top: 4px;
+    margin-top: 6px;
     background: linear-gradient(180deg, #f6b81f, #e79e06);
     border: 6px solid #7a1f2b;
     border-radius: 20px;
@@ -161,7 +161,7 @@
       <div class="overlay" id="startOverlay">
         <h1>俄羅斯方塊</h1>
         <div class="sub">
-          十字鍵移動　▼ 加速下落<br>
+          十字鍵移動　▼ 加速下落　▲ 旋轉<br>
           A 旋轉　B 反旋轉<br>
           也可以滑動移動、點按旋轉、下滑加速<br>
           分數越高，解鎖越多種磚塊！
@@ -186,7 +186,7 @@
     <div class="controller-row">
       <div class="dpad">
         <div></div>
-        <button class="up" id="btnUp" aria-label="上">▲</button>
+        <button class="up" id="btnUp" aria-label="旋轉">▲</button>
         <div></div>
         <button class="left" id="btnLeft" aria-label="左移">◀</button>
         <div class="center"><i></i></div>
@@ -679,7 +679,7 @@ function bindButton(id, onPress, repeat, onRelease) {
 bindButton('btnLeft', () => tryMove(-1), true);
 bindButton('btnRight', () => tryMove(1), true);
 bindButton('btnDown', () => setSoftDrop(true), false, () => setSoftDrop(false));
-bindButton('btnUp', () => {}, false); // ▲ 無功能（保留十字鍵外觀）
+bindButton('btnUp', () => tryRotate(1), false); // ▲ 旋轉（同 A）
 bindButton('btnA', () => tryRotate(1), false);
 bindButton('btnB', () => tryRotate(-1), false);
 bindButton('btnPause', () => togglePause(), false);
@@ -710,6 +710,9 @@ boardWrap.addEventListener('touchmove', e => {
   while (touchStart.movedX - dx >= step) { tryMove(-1); touchStart.movedX -= step; }
   if (dy > 45 && Math.abs(dy) > Math.abs(dx) * 1.2) {
     setSoftDrop(true); // 手指往下滑並按住 = 加速下落，放開恢復
+  } else if (!touchStart.held && dy < -55 && Math.abs(dy) > Math.abs(dx) * 1.4) {
+    touchStart.held = true;
+    tryRotate(1); // 上滑 = 旋轉（同 ▲）
   }
 }, { passive: true });
 boardWrap.addEventListener('touchend', e => {
@@ -732,7 +735,7 @@ document.addEventListener('keydown', e => {
     case 'ArrowLeft': tryMove(-1); e.preventDefault(); break;
     case 'ArrowRight': tryMove(1); e.preventDefault(); break;
     case 'ArrowDown': setSoftDrop(true); e.preventDefault(); break;
-    case 'ArrowUp': e.preventDefault(); break;
+    case 'ArrowUp': tryRotate(1); e.preventDefault(); break;
     case 'x': case 'X': tryRotate(1); break;
     case 'z': case 'Z': tryRotate(-1); break;
     case 'p': case 'P': togglePause(); break;
