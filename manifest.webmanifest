@@ -1,0 +1,17 @@
+{
+  "name": "俄羅斯方塊",
+  "short_name": "俄羅斯方塊",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#191933",
+  "theme_color": "#191933",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}
