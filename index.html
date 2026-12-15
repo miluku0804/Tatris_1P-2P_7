@@ -131,6 +131,12 @@
     box-shadow: 0 4px 0 rgba(0,0,0,0.4);
   }
   .overlay .big-btn:active { transform: translateY(2px); box-shadow: 0 2px 0 rgba(0,0,0,0.4); }
+  .overlay .home-btn {
+    margin-top: 14px;
+    background: linear-gradient(180deg, #3a3a6e, #26264e);
+    color: #cfd4ff; font-size: 16px; padding: 11px 32px;
+    box-shadow: 0 4px 0 rgba(0,0,0,0.4), inset 0 0 0 2px rgba(140,160,255,0.45);
+  }
   #toast {
     position: absolute; top: 14%; left: 50%; transform: translateX(-50%);
     background: rgba(20,20,45,0.88); color: #ffd93d;
@@ -172,12 +178,14 @@
         <h1>暫停中</h1>
         <div class="sub">休息一下，喝口水</div>
         <button class="big-btn" id="resumeBtn">繼續遊戲</button>
+        <button class="big-btn home-btn" type="button">🏠 返回盒子</button>
       </div>
       <div class="overlay hidden" id="overOverlay">
         <h1>遊戲結束</h1>
         <div class="score-line" id="finalScore"></div>
         <div class="sub" id="finalSub"></div>
         <button class="big-btn" id="againBtn">再來一局</button>
+        <button class="big-btn home-btn" type="button">🏠 返回盒子</button>
       </div>
     </div>
   </div>
@@ -692,6 +700,7 @@ bindButton('btnStart', () => {
 document.getElementById('startBtn').addEventListener('click', startGame);
 document.getElementById('againBtn').addEventListener('click', startGame);
 document.getElementById('resumeBtn').addEventListener('click', togglePause);
+document.querySelectorAll('.home-btn').forEach(b => b.addEventListener('click', () => { location.href = 'https://miluku0804.github.io/'; }));
 
 /* ===== 輸入：棋盤手勢 ===== */
 let touchStart = null;
