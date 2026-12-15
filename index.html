@@ -137,6 +137,77 @@
     color: #cfd4ff; font-size: 16px; padding: 11px 32px;
     box-shadow: 0 4px 0 rgba(0,0,0,0.4), inset 0 0 0 2px rgba(140,160,255,0.45);
   }
+  /* ===== 雲端排行榜（只在遊戲結束面板） ===== */
+  #overOverlay { padding: 14px 16px; }
+  #overOverlay h1 { font-size: 26px; }
+  #overOverlay .sub { margin-bottom: 8px; }
+  #overOverlay > * { flex-shrink: 0; }
+  #lbBox {
+    width: 100%; max-width: 322px; min-height: 0;
+    flex: 0 1 auto; /* 空間不足（含安全區/鍵盤）時縮小排行榜區，按鈕永遠可見 */
+    display: flex; flex-direction: column;
+    background: rgba(16, 16, 40, 0.72);
+    border: 1.5px solid rgba(255, 217, 61, 0.55);
+    border-radius: 14px;
+    box-shadow: 0 0 14px rgba(255, 217, 61, 0.18), inset 0 0 18px rgba(0,0,0,0.45);
+    padding: 9px 12px 10px;
+    margin: 2px 0 14px;
+  }
+  #lbTitle {
+    font-size: 16px; font-weight: 900; letter-spacing: 2px;
+    color: #ffd93d; text-shadow: 0 0 8px rgba(255, 217, 61, 0.65);
+    margin-bottom: 6px;
+  }
+  #lbList {
+    flex: 0 1 auto; min-height: 0;
+    max-height: min(240px, 34vh);
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    touch-action: pan-y;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+  }
+  .lb-row {
+    display: grid;
+    grid-template-columns: 36px 1fr auto 46px;
+    align-items: center; gap: 6px;
+    padding: 3px 4px;
+    font-size: 13.5px; line-height: 1.35;
+    border-bottom: 1px solid rgba(185, 185, 214, 0.16);
+    text-align: left;
+  }
+  .lb-row:last-child { border-bottom: none; }
+  .lb-rank { font-weight: 900; color: #b9b9d6; }
+  .lb-row:nth-child(1) .lb-rank { color: #ffd93d; }
+  .lb-row:nth-child(2) .lb-rank { color: #e8e8f2; }
+  .lb-row:nth-child(3) .lb-rank { color: #f0a35e; }
+  .lb-name { font-weight: 700; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .lb-date { font-size: 11px; color: #9a9ac0; white-space: nowrap; }
+  .lb-score { font-weight: 900; color: #ffd93d; text-align: right; }
+  .lb-row.lb-me { background: rgba(255, 217, 61, 0.16); border-radius: 8px; }
+  .lb-empty { font-size: 13px; color: #b9b9d6; padding: 10px 0; }
+  #lbMsg { min-height: 18px; margin-top: 6px; font-size: 12.5px; font-weight: 700; color: #ffd93d; line-height: 1.45; }
+  #lbSubmitRow { display: flex; gap: 8px; margin-top: 7px; }
+  #lbSubmitRow.hidden { display: none; }
+  #lbNameInput {
+    flex: 1; min-width: 0;
+    font-family: inherit; font-size: 16px; font-weight: 700;
+    color: #fff; background: rgba(255,255,255,0.12);
+    border: 1.5px solid rgba(255, 217, 61, 0.6);
+    border-radius: 999px; padding: 8px 14px; outline: none;
+    user-select: text; -webkit-user-select: text;
+  }
+  #lbNameInput::placeholder { color: #9a9ac0; font-weight: 400; }
+  #lbSubmitBtn {
+    flex: 0 0 auto; border: none; cursor: pointer; font-family: inherit;
+    background: linear-gradient(180deg, #f6b81f, #e79e06);
+    color: #4a2400; font-size: 15px; font-weight: 900;
+    border-radius: 999px; padding: 8px 18px;
+    box-shadow: 0 3px 0 rgba(0,0,0,0.4);
+  }
+  #lbSubmitBtn:active { transform: translateY(2px); box-shadow: 0 1px 0 rgba(0,0,0,0.4); }
+  #lbSubmitBtn:disabled, #lbNameInput:disabled { opacity: 0.55; }
+  #overOverlay .home-btn { margin-top: 10px; }
   #toast {
     position: absolute; top: 14%; left: 50%; transform: translateX(-50%);
     background: rgba(20,20,45,0.88); color: #ffd93d;
@@ -184,6 +255,15 @@
         <h1>遊戲結束</h1>
         <div class="score-line" id="finalScore"></div>
         <div class="sub" id="finalSub"></div>
+        <div id="lbBox">
+          <div id="lbTitle">🏆 排行榜</div>
+          <div id="lbList"><div class="lb-empty">載入中…</div></div>
+          <div id="lbMsg"></div>
+          <div id="lbSubmitRow" class="hidden">
+            <input id="lbNameInput" type="text" maxlength="12" placeholder="輸入你的名字" autocomplete="off" enterkeyhint="done">
+            <button id="lbSubmitBtn" type="button">送出</button>
+          </div>
+        </div>
         <button class="big-btn" id="againBtn">再來一局</button>
         <button class="big-btn home-btn" type="button">🏠 返回盒子</button>
       </div>
@@ -638,6 +718,7 @@ function endGame() {
   document.getElementById('finalSub').textContent = '再接再厲，下一局更好！';
   document.getElementById('overOverlay').classList.remove('hidden');
   updateInfo();
+  if (typeof showLeaderboard === 'function') showLeaderboard(score);
 }
 function togglePause() {
   if (!playing || gameOver) return;
@@ -738,6 +819,7 @@ boardWrap.addEventListener('touchend', e => {
 
 /* ===== 輸入：鍵盤（電腦測試用） ===== */
 document.addEventListener('keydown', e => {
+  if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA')) return; // 排行榜輸入名字時不觸發遊戲按鍵
   if (e.repeat && !['ArrowLeft', 'ArrowRight'].includes(e.key)) return;
   ensureAudio();
   switch (e.key) {
@@ -793,6 +875,182 @@ document.addEventListener('visibilitychange', () => {
 init();
 window.addEventListener('load', () => setTimeout(fitBoard, 50));
 setTimeout(fitBoard, 350);
+</script>
+
+<script>
+'use strict';
+/* ===== 雲端排行榜（復古遊戲盒子共用後端，只在遊戲結束面板顯示） =====
+   抓不到榜時只顯示「排行榜暫時無法載入」，不擋再來一局／返回盒子。 */
+const LB_API_BASE = 'https://gamebox-leaderboard.miluku0804.workers.dev';
+const LB_GAME = 'tetris';
+const LB_NAME_KEY = 'gamebox_player_name';
+const LB_BOARD_SIZE = 10;
+const LB_TIMEOUT_MS = 5000;
+
+const lbListEl = document.getElementById('lbList');
+const lbMsgEl = document.getElementById('lbMsg');
+const lbSubmitRowEl = document.getElementById('lbSubmitRow');
+const lbNameInputEl = document.getElementById('lbNameInput');
+const lbSubmitBtnEl = document.getElementById('lbSubmitBtn');
+
+let lbToken = 0;          // 防止上一局的非同步結果蓋掉這一局
+let lbCurrentScore = 0;
+let lbSubmitted = false;  // 同一局只送一次
+let lbSubmitting = false;
+
+function lbFetchWithTimeout(url, init) {
+  const ctrl = (typeof AbortController !== 'undefined') ? new AbortController() : null;
+  const timer = ctrl ? setTimeout(() => ctrl.abort(), LB_TIMEOUT_MS) : null;
+  const finalInit = init || {};
+  if (ctrl) finalInit.signal = ctrl.signal;
+  return fetch(url, finalInit).finally(() => { if (timer) clearTimeout(timer); });
+}
+/* 回傳前十陣列 [{rank,name,score,date}]；任何失敗（離線/逾時/非 ok）回 null */
+function lbFetchBoard() {
+  return lbFetchWithTimeout(LB_API_BASE + '/api/leaderboard?game=' + encodeURIComponent(LB_GAME))
+    .then(r => r.ok ? r.json() : null)
+    .then(data => (data && data.ok && Array.isArray(data.leaderboard)) ? data.leaderboard : null)
+    .catch(() => null);
+}
+/* 是否進前十：分數 > 0，且榜未滿 10 或嚴格高於第 10 名（與後端同規則） */
+function lbQualifies(scoreToCheck, board) {
+  if (!board || !(scoreToCheck > 0)) return false;
+  if (board.length < LB_BOARD_SIZE) return true;
+  return scoreToCheck > board[LB_BOARD_SIZE - 1].score;
+}
+/* 送出成績；成功回 {qualified, rank, leaderboard}，失敗回 null（可重試） */
+function lbSubmitScore(name, scoreToSubmit) {
+  return lbFetchWithTimeout(LB_API_BASE + '/api/leaderboard', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ game: LB_GAME, name: name, score: scoreToSubmit })
+  })
+    .then(r => r.json().catch(() => null))
+    .then(data => {
+      if (!data || !data.ok) return null;
+      lbRememberName(name);
+      return data;
+    })
+    .catch(() => null);
+}
+function lbRememberedName() {
+  try { return localStorage.getItem(LB_NAME_KEY) || ''; } catch (e) { return ''; }
+}
+function lbRememberName(name) {
+  try { localStorage.setItem(LB_NAME_KEY, String(name).trim()); } catch (e) {}
+}
+function lbFormatDate(date) {
+  return String(date == null ? '' : date).replace(/^(\d{4})-(\d{2})-(\d{2}).*$/, '$1/$2/$3');
+}
+/* 用 textContent 建列，名稱/日期自動跳脫，不會被當 HTML 執行 */
+function lbRenderList(board, highlightRank) {
+  lbListEl.textContent = '';
+  if (!board) {
+    const empty = document.createElement('div');
+    empty.className = 'lb-empty';
+    empty.textContent = '排行榜暫時無法載入';
+    lbListEl.appendChild(empty);
+    return;
+  }
+  if (!board.length) {
+    const empty = document.createElement('div');
+    empty.className = 'lb-empty';
+    empty.textContent = '尚無紀錄，來搶第一名！';
+    lbListEl.appendChild(empty);
+    return;
+  }
+  board.slice(0, LB_BOARD_SIZE).forEach(entry => {
+    const row = document.createElement('div');
+    row.className = 'lb-row' + (highlightRank && entry.rank === highlightRank ? ' lb-me' : '');
+    const rank = document.createElement('span');
+    rank.className = 'lb-rank';
+    rank.textContent = entry.rank + '.';
+    const name = document.createElement('span');
+    name.className = 'lb-name';
+    name.textContent = entry.name;
+    const date = document.createElement('span');
+    date.className = 'lb-date';
+    date.textContent = lbFormatDate(entry.date);
+    const scoreEl = document.createElement('span');
+    scoreEl.className = 'lb-score';
+    scoreEl.textContent = Number(entry.score).toLocaleString();
+    row.append(rank, name, date, scoreEl);
+    lbListEl.appendChild(row);
+  });
+}
+function lbNotQualifiedMsg(scoreToCheck, board) {
+  if (board && board.length >= LB_BOARD_SIZE) {
+    const tenth = board[LB_BOARD_SIZE - 1].score;
+    if (scoreToCheck === tenth) return '你這局 ' + scoreToCheck + ' 分，與第 10 名同分，再多 1 分就能進榜';
+    return '你這局 ' + scoreToCheck + ' 分，差第 10 名 ' + (tenth - scoreToCheck) + ' 分';
+  }
+  return '你這局 ' + scoreToCheck + ' 分';
+}
+/* 遊戲結束時呼叫（endGame 切入點）；分數 = 消行數 score */
+function showLeaderboard(finalScore) {
+  const token = ++lbToken;
+  lbCurrentScore = finalScore;
+  lbSubmitted = false;
+  lbSubmitting = false;
+  lbSubmitRowEl.classList.add('hidden');
+  lbNameInputEl.disabled = false;
+  lbNameInputEl.value = lbRememberedName();
+  lbSubmitBtnEl.disabled = false;
+  lbSubmitBtnEl.textContent = '送出';
+  lbMsgEl.textContent = '你這局 ' + finalScore + ' 分';
+  lbListEl.innerHTML = '<div class="lb-empty">載入中…</div>';
+  lbFetchBoard().then(board => {
+    if (token !== lbToken) return; // 已開始下一局，丟棄舊結果
+    lbRenderList(board, null);
+    if (!board) return; // 無法載入：純觀看，不擋按鈕
+    if (lbQualifies(finalScore, board)) {
+      lbSubmitRowEl.classList.remove('hidden');
+      lbMsgEl.textContent = '🎉 進前十了！輸入名字上榜';
+    } else {
+      lbMsgEl.textContent = lbNotQualifiedMsg(finalScore, board);
+    }
+  });
+}
+function lbHandleSubmit() {
+  if (lbSubmitted || lbSubmitting) return; // 同一局只送一次
+  const name = lbNameInputEl.value.trim();
+  if (!name) {
+    lbMsgEl.textContent = '請先輸入名字';
+    lbNameInputEl.focus();
+    return;
+  }
+  const token = lbToken;
+  lbSubmitting = true;
+  lbNameInputEl.disabled = true;
+  lbSubmitBtnEl.disabled = true;
+  lbSubmitBtnEl.textContent = '送出中…';
+  lbSubmitScore(name, lbCurrentScore).then(res => {
+    if (token !== lbToken) return;
+    lbSubmitting = false;
+    if (!res) { // 送分失敗：提示且可重試，不擋其他按鈕
+      lbNameInputEl.disabled = false;
+      lbSubmitBtnEl.disabled = false;
+      lbSubmitBtnEl.textContent = '送出';
+      lbMsgEl.textContent = '送出失敗，請檢查網路後再試一次';
+      return;
+    }
+    lbSubmitted = true;
+    lbSubmitRowEl.classList.add('hidden');
+    if (Array.isArray(res.leaderboard)) {
+      lbRenderList(res.leaderboard, (res.qualified && res.rank) ? res.rank : null);
+    }
+    lbMsgEl.textContent = (res.qualified && res.rank)
+      ? '🎉 你是第 ' + res.rank + ' 名！'
+      : '這次沒進前十，再接再厲！';
+  });
+}
+lbSubmitBtnEl.addEventListener('click', lbHandleSubmit);
+lbNameInputEl.addEventListener('keydown', e => {
+  if (e.key === 'Enter') { e.preventDefault(); lbHandleSubmit(); }
+});
+/* 排行榜區可捲動：不要被全域 touchmove preventDefault 擋住 */
+lbListEl.addEventListener('touchmove', e => e.stopPropagation(), { passive: true });
+window.__tetrisLeaderboard = { apiBase: LB_API_BASE, game: LB_GAME, qualifies: lbQualifies, showLeaderboard: showLeaderboard };
 </script>
 
 <script>
